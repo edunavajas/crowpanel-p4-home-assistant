@@ -1,0 +1,111 @@
+# Aires acondicionados por infrarrojos (Broadlink RM4C mini + SmartIR)
+# Salón alto: Mitsubishi Electric (MSZ-HR) -> código 1137 · Broadlink "Control remoto comedor"
+# Dormitorio: Fujitsu (ASYG, mando AR-REB1E) -> código 1287 · Broadlink "RM4C mini"
+# Si un aire no responde: prueba el código alternativo (Mitsubishi 1124/1128 · Fujitsu 1293/1285) y reinicia HA.
+climate:
+  - platform: smartir
+    name: Aire salón
+    unique_id: aire_salon_smartir
+    device_code: 1137
+    controller_data: remote.control_remoto_comedor
+    temperature_sensor: sensor.temperatura_salon_alto
+    humidity_sensor: sensor.humedad_salon_alto
+  - platform: smartir
+    name: Aire dormitorio
+    unique_id: aire_dormitorio_smartir
+    device_code: 1287
+    controller_data: remote.rm4c_mini
+    temperature_sensor: sensor.temperatura_dormitorio
+    humidity_sensor: sensor.humedad_dormitorio
+
+input_boolean:
+  clima_automatico:
+    name: Clima automático
+    icon: mdi:thermostat-auto
+
+input_number:
+  confort_verano:
+    name: Temperatura objetivo verano
+    min: 20
+    max: 28
+    step: 0.5
+    initial: 25
+    unit_of_measurement: °C
+    icon: mdi:snowflake-thermometer
+  confort_invierno:
+    name: Temperatura objetivo invierno
+    min: 16
+    max: 24
+    step: 0.5
+    initial: 21
+    unit_of_measurement: °C
+    icon: mdi:sun-thermometer
+  humedad_maxima:
+    name: Humedad máxima antes de deshumidificar
+    min: 45
+    max: 80
+    step: 1
+    initial: 65
+    unit_of_measurement: "%"
+    icon: mdi:water-percent-alert
+
+input_select:
+  temporada:
+    name: Temporada
+    options: [Automática, Verano, Invierno, Apagado]
+    initial: Automática
+    icon: mdi:calendar-weather
+
+template:
+  - sensor:
+      - name: Temporada efectiva
+        unique_id: temporada_efectiva
+        icon: mdi:sun-snowflake-variant
+        state: >
+          {% set t = states('input_select.temporada') %}
+          {% if t != 'Automática' %}{{ t }}
+          {% else %}{{ 'Verano' if now().month in [5,6,7,8,9] else ('Invierno' if now().month in [11,12,1,2,3] else 'Entretiempo') }}{% endif %}
+      - name: Temperatura interior media
+        unique_id: temperatura_interior_media
+        unit_of_measurement: °C
+        device_class: temperature
+        state_class: measurement
+        availability: >
+          {{ states.sensor | selectattr('entity_id','search','^sensor\.temperatura_(?!interior|exterior)')
+             | map(attribute='state') | select('is_number') | list | count > 0 }}
+        state: >
+          {% set v = states.sensor | selectattr('entity_id','search','^sensor\.temperatura_(?!interior|exterior)')
+             | map(attribute='state') | select('is_number') | map('float') | list %}
+          {{ (v | sum / v | count) | round(1) }}
+      - name: Temperatura exterior
+        unique_id: temperatura_exterior
+        unit_of_measurement: °C
+        device_class: temperature
+        state_class: measurement
+        availability: "{{ state_attr('weather.forecast_casa','temperature') is number }}"
+        state: "{{ state_attr('weather.forecast_casa','temperature') }}"
+      - name: Aires encendidos
+        unique_id: aires_encendidos
+        icon: mdi:air-conditioner
+        state: "{{ states.climate | rejectattr('entity_id','search','prueba') | rejectattr('state','in',['off','unavailable','unknown']) | list | count }}"
+
+script:
+  encender_aires:
+    alias: Encender los aires
+    icon: mdi:air-conditioner
+    description: Enciende los dos aires en frío o calor según la temporada.
+    sequence:
+      - variables:
+          modo: "{{ 'heat' if states('sensor.temporada_efectiva') == 'Invierno' else 'cool' }}"
+          temp: "{{ states('input_number.confort_invierno') if modo == 'heat' else states('input_number.confort_verano') }}"
+      - action: climate.set_temperature
+        target: {entity_id: [climate.aire_salon, climate.aire_dormitorio]}
+        data:
+          hvac_mode: "{{ modo }}"
+          temperature: "{{ temp | float }}"
+  apagar_aires:
+    alias: Apagar los aires
+    icon: mdi:air-conditioner-off
+    sequence:
+      - action: climate.turn_off
+        target: {entity_id: [climate.aire_salon, climate.aire_dormitorio]}

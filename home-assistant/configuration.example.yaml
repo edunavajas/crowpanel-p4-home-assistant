@@ -1,0 +1,33 @@
+# Casa domótica — configuración principal (ejemplo)
+default_config:
+
+homeassistant:
+  name: Casa
+  packages: !include_dir_named packages
+  customize: !include customize.yaml
+  allowlist_external_dirs: [/config/www]
+
+frontend:
+  themes: !include_dir_merge_named themes
+
+logger:
+  default: warning
+  logs:
+    custom_components.smartir: info
+
+recorder:
+  purge_keep_days: 30
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+# Alexa sin nube: los Echo ven HA como un puente Philips Hue local.
+# "Alexa, busca dispositivos" y luego "Alexa, enciende el aire del salón".
+emulated_hue:
+  host_ip: IP_DE_TU_HOME_ASSISTANT
+  advertise_ip: IP_DE_TU_HOME_ASSISTANT
+  listen_port: 80
+  upnp_bind_multicast: true
+  expose_by_default: false
+  entities: !include alexa_entities.yaml

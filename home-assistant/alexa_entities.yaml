@@ -1,0 +1,34 @@
+# Nombres con los que Alexa conoce cada cosa (emulated_hue). Añade aquí lo que quieras controlar por voz.
+climate.aire_salon:
+  name: "Aire del salón"
+  hidden: false
+climate.aire_dormitorio:
+  name: "Aire del dormitorio"
+  hidden: false
+switch.los_aires:
+  name: "Los aires"
+  hidden: false
+switch.modo_fuera_casa:
+  name: "Modo fuera"
+  hidden: false
+switch.modo_noche_casa:
+  name: "Modo noche"
+  hidden: false
+script.modo_cine:
+  name: "Modo cine"
+  hidden: false
+input_boolean.clima_automatico:
+  name: "Clima automático"
+  hidden: false
+switch.lampara_recibidor:
+  name: "Lámpara de la entrada"
+  hidden: false
+switch.lampara_salita:
+  name: "Lámpara de la salita"
+  hidden: false
+switch.regleta_salon:
+  name: "Regleta del salón"
+  hidden: false
+humidifier.deshumidificador:
+  name: "Deshumidificador"
+  hidden: false

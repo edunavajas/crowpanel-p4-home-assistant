@@ -1,0 +1,13 @@
+# Panel P4 con red WiFi propia: incluye panel-p4.yaml y anade la red de secrets.yaml
+# (panel_wifi_ssid / panel_wifi_password) junto al punto de acceso de respaldo "Panel Casa".
+# Si Home Assistant se alcanza por otra direccion en esa red (p. ej. un hotspot del servidor), cambia ha_url aqui.
+substitutions:
+  ha_url: "http://homeassistant.local:8123"
+
+packages:
+  base: !include panel-p4.yaml
+
+wifi:
+  networks:
+    - ssid: !secret panel_wifi_ssid
+      password: !secret panel_wifi_password

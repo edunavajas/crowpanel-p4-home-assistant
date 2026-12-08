@@ -1,0 +1,73 @@
+language: "es"
+intents:
+  CasaAireEncender:
+    data:
+      - sentences:
+          - "(enciende|pon|activa|conecta) [el] aire [acondicionado] {aire} [a|en] {temperatura} [grados]"
+          - "(enciende|pon|activa|conecta) [el] aire [acondicionado] {aire}"
+          - "(enciende|pon|activa) [el] aire [acondicionado] [a|en] {temperatura} [grados] {aire}"
+      - sentences:
+          - "(enciende|pon|activa|conecta) [el] aire [acondicionado] [a|en] {temperatura} [grados]"
+          - "(enciende|pon|activa|conecta) [el] aire [acondicionado]"
+        slots:
+          aire: climate.aire_salon
+  CasaAireModo:
+    data:
+      - sentences:
+          - "pon [el] aire {aire} en {modo}"
+          - "pon [el] aire en {modo} {aire}"
+      - sentences:
+          - "pon [el] aire en {modo}"
+        slots:
+          aire: climate.aire_salon
+  CasaTengoCalor:
+    data:
+      - sentences:
+          - "(tengo|hace [mucho]|que) calor [hace]"
+          - "estoy (asado|asada|sudando)"
+  CasaTengoFrio:
+    data:
+      - sentences:
+          - "(tengo|hace [mucho]|que) frío [hace]"
+          - "estoy (helado|helada|congelado|congelada)"
+  CasaMeVoy:
+    data:
+      - sentences:
+          - "(me voy|nos vamos|salgo de casa|salimos de casa|activa [el] modo fuera)"
+  CasaHeLlegado:
+    data:
+      - sentences:
+          - "(he llegado|ya estoy en casa|hemos llegado|ya estamos en casa)"
+  CasaBuenasNoches:
+    data:
+      - sentences:
+          - "(buenas noches|me voy a dormir|nos vamos a dormir|modo noche)"
+  CasaCine:
+    data:
+      - sentences:
+          - "(modo cine|vamos a ver una peli[cula]|enciende el proyector)"
+lists:
+  aire:
+    values:
+      - in: "(del|en el) salón"
+        out: climate.aire_salon
+      - in: "(del|en el) (dormitorio|cuarto|habitación)"
+        out: climate.aire_dormitorio
+      - in: "(de mi|en mi) (cuarto|habitación|dormitorio)"
+        out: climate.aire_dormitorio
+      - in: "(de|en) (los dos sitios|toda la casa)"
+        out: all
+  temperatura:
+    range:
+      from: 16
+      to: 30
+  modo:
+    values:
+      - in: "(frío|refrigeración)"
+        out: cool
+      - in: "(calor|calefacción)"
+        out: heat
+      - in: "(deshumidificar|seco|deshumidificación)"
+        out: dry
+      - in: "(ventilador|ventilación)"
+        out: fan_only

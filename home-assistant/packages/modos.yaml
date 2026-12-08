@@ -1,0 +1,106 @@
+# Modos de la casa y presencia
+input_boolean:
+  modo_fuera:
+    name: Modo fuera
+    icon: mdi:home-export-outline
+  modo_noche:
+    name: Modo noche
+    icon: mdi:weather-night
+  modo_invitados:
+    name: Modo invitados (no apagar nada solo)
+    icon: mdi:account-group
+  avisos_camaras:
+    name: Avisos de cámaras
+    icon: mdi:cctv
+    initial: true
+
+template:
+  - binary_sensor:
+      - name: Alguien en casa
+        unique_id: alguien_en_casa
+        device_class: presence
+        # Sin rastreadores configurados se asume que hay alguien (para no apagar nada por error).
+        state: >
+          {% set tracked = states.person | rejectattr('state','in',['unknown','unavailable']) | list %}
+          {% if is_state('input_boolean.modo_invitados','on') %}true
+          {% elif tracked | count == 0 %}{{ not is_state('input_boolean.modo_fuera','on') }}
+          {% else %}{{ tracked | selectattr('state','eq','home') | list | count > 0 }}{% endif %}
+        delay_off: "00:10:00"
+
+script:
+  avisar:
+    alias: Avisar
+    icon: mdi:bell-ring
+    mode: queued
+    fields:
+      titulo: {description: Título}
+      mensaje: {description: Texto}
+      imagen: {description: Ruta de imagen opcional}
+    sequence:
+      - action: persistent_notification.create
+        data:
+          title: "{{ titulo }}"
+          message: "{{ mensaje }}"
+      - action: notify.notify
+        continue_on_error: true
+        data:
+          title: "{{ titulo }}"
+          message: "{{ mensaje }}"
+          data: "{{ {'image': imagen} if imagen else {} }}"
+
+  modo_fuera:
+    alias: Modo fuera (me voy)
+    icon: mdi:home-export-outline
+    sequence:
+      - action: input_boolean.turn_on
+        target: {entity_id: input_boolean.modo_fuera}
+      - action: script.apagar_aires
+      - action: switch.turn_off
+        continue_on_error: true
+        target: {entity_id: [switch.regleta_salon, switch.lampara_salita, switch.lampara_recibidor]}
+      - action: light.turn_off
+        continue_on_error: true
+        target: {entity_id: all}
+
+  modo_casa:
+    alias: Modo casa (he llegado)
+    icon: mdi:home-import-outline
+    sequence:
+      - action: input_boolean.turn_off
+        target: {entity_id: [input_boolean.modo_fuera, input_boolean.modo_noche]}
+      - if: "{{ is_state('sun.sun','below_horizon') }}"
+        then:
+          - action: switch.turn_on
+            continue_on_error: true
+            target: {entity_id: switch.lampara_recibidor}
+
+  buenas_noches:
+    alias: Buenas noches
+    icon: mdi:weather-night
+    sequence:
+      - action: input_boolean.turn_on
+        target: {entity_id: input_boolean.modo_noche}
+      - action: switch.turn_off
+        continue_on_error: true
+        target: {entity_id: [switch.regleta_salon, switch.lampara_salita, switch.lampara_recibidor]}
+      - action: light.turn_off
+        continue_on_error: true
+        target: {entity_id: all}
+      - action: climate.turn_off
+        target: {entity_id: climate.aire_salon}
+      - if: "{{ states('sensor.temporada_efectiva') == 'Verano' and not is_state('climate.aire_dormitorio','off') }}"
+        then:
+          - action: climate.set_temperature
+            target: {entity_id: climate.aire_dormitorio}
+            data: {temperature: "{{ (states('input_number.confort_verano') | float + 1) }}"}
+
+  modo_cine:
+    alias: Modo cine (proyector)
+    icon: mdi:projector
+    sequence:
+      - action: switch.turn_on
+        continue_on_error: true
+        target: {entity_id: switch.regleta_salon}
+      - action: light.turn_off
+        continue_on_error: true
+        target: {area_id: salon_alto}

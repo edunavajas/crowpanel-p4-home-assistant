@@ -1,0 +1,21 @@
+Casa oscuro:
+  modes:
+    dark:
+      primary-color: "#ff9f43"
+      accent-color: "#4cc9f0"
+      primary-background-color: "#0f1115"
+      secondary-background-color: "#171a21"
+      card-background-color: "#1b1f27"
+      ha-card-border-radius: "18px"
+      ha-card-border-width: "0px"
+      ha-card-box-shadow: "0 4px 18px rgba(0,0,0,.35)"
+      primary-text-color: "#eef1f6"
+      secondary-text-color: "#9aa3b2"
+      state-icon-color: "#9aa3b2"
+      state-climate-cool-color: "#4cc9f0"
+      state-climate-heat-color: "#ff7849"
+      mush-rgb-state-entity: "255,159,67"
+    light:
+      primary-color: "#e07a1f"
+      accent-color: "#1b8bbf"
+      ha-card-border-radius: "18px"

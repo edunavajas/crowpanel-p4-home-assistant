@@ -1,0 +1,21 @@
+# Interruptores virtuales pensados para la voz (Alexa / asistente): encender y apagar hacen cosas distintas.
+template:
+  - switch:
+      - name: Los aires
+        unique_id: sw_los_aires
+        icon: mdi:air-conditioner
+        state: "{{ states('sensor.aires_encendidos') | int(0) > 0 }}"
+        turn_on: [{action: script.encender_aires}]
+        turn_off: [{action: script.apagar_aires}]
+      - name: Modo fuera casa
+        unique_id: sw_modo_fuera
+        icon: mdi:home-export-outline
+        state: "{{ is_state('input_boolean.modo_fuera','on') }}"
+        turn_on: [{action: script.modo_fuera}]
+        turn_off: [{action: script.modo_casa}]
+      - name: Modo noche casa
+        unique_id: sw_modo_noche
+        icon: mdi:weather-night
+        state: "{{ is_state('input_boolean.modo_noche','on') }}"
+        turn_on: [{action: script.buenas_noches}]
+        turn_off: [{action: input_boolean.turn_off, target: {entity_id: input_boolean.modo_noche}}]

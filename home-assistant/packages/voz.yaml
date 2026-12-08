@@ -1,0 +1,52 @@
+# Intenciones personalizadas para el asistente (rápidas, sin LLM)
+intent_script:
+  CasaAireEncender:
+    action:
+      - variables:
+          objetivo: "{{ ['climate.aire_salon','climate.aire_dormitorio'] if aire == 'all' else [aire] }}"
+          modo: "{{ 'heat' if states('sensor.temporada_efectiva') == 'Invierno' else 'cool' }}"
+          temp: >
+            {% if temperatura is defined and temperatura %}{{ temperatura | float }}
+            {% elif modo == 'heat' %}{{ states('input_number.confort_invierno') | float }}
+            {% else %}{{ states('input_number.confort_verano') | float }}{% endif %}
+      - action: climate.set_temperature
+        target: {entity_id: "{{ objetivo }}"}
+        data: {hvac_mode: "{{ modo }}", temperature: "{{ temp }}"}
+    speech:
+      text: >
+        Hecho, {{ 'los aires' if aire == 'all' else ('el aire del salón' if aire == 'climate.aire_salon' else 'el aire del dormitorio') }}
+        en {{ 'calor' if states('sensor.temporada_efectiva') == 'Invierno' else 'frío' }} a
+        {% if temperatura is defined and temperatura %}{{ temperatura }}{% elif states('sensor.temporada_efectiva') == 'Invierno' %}{{ states('input_number.confort_invierno') | int }}{% else %}{{ states('input_number.confort_verano') | int }}{% endif %} grados.
+  CasaAireModo:
+    action:
+      - action: climate.set_hvac_mode
+        target: {entity_id: "{{ ['climate.aire_salon','climate.aire_dormitorio'] if aire == 'all' else aire }}"}
+        data: {hvac_mode: "{{ modo }}"}
+    speech:
+      text: "Vale, aire en modo {{ {'cool':'frío','heat':'calor','dry':'deshumidificar','fan_only':'ventilador'}[modo] }}."
+  CasaTengoCalor:
+    action:
+      - action: climate.set_temperature
+        target: {entity_id: climate.aire_salon}
+        data: {hvac_mode: cool, temperature: "{{ states('input_number.confort_verano') | float - 1 }}"}
+    speech:
+      text: "Te pongo el aire del salón en frío a {{ (states('input_number.confort_verano') | float - 1) | int }} grados."
+  CasaTengoFrio:
+    action:
+      - action: climate.set_temperature
+        target: {entity_id: climate.aire_salon}
+        data: {hvac_mode: heat, temperature: "{{ states('input_number.confort_invierno') | float + 1 }}"}
+    speech:
+      text: "Pongo la calefacción del salón a {{ (states('input_number.confort_invierno') | float + 1) | int }} grados."
+  CasaMeVoy:
+    action: [{action: script.modo_fuera}]
+    speech: {text: "Hasta luego. Apago los aires y las lámparas y vigilo las cámaras."}
+  CasaHeLlegado:
+    action: [{action: script.modo_casa}]
+    speech: {text: "Bienvenido a casa."}
+  CasaBuenasNoches:
+    action: [{action: script.buenas_noches}]
+    speech: {text: "Buenas noches. Apago lo que sobra."}
+  CasaCine:
+    action: [{action: script.modo_cine}]
+    speech: {text: "Modo cine listo."}

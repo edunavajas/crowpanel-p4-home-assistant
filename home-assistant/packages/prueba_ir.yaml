@@ -1,0 +1,45 @@
+# Probador de códigos IR de los aires. Si un aire no responde con el código principal,
+# en Sistema → «Probar códigos de los aires» enciende con cada alternativa y fija la que funcione.
+climate:
+  - platform: smartir
+    name: Prueba salón 1124
+    unique_id: prueba_salon_1124
+    device_code: 1124
+    controller_data: remote.control_remoto_comedor
+  - platform: smartir
+    name: Prueba salón 1128
+    unique_id: prueba_salon_1128
+    device_code: 1128
+    controller_data: remote.control_remoto_comedor
+  - platform: smartir
+    name: Prueba dormitorio 1293
+    unique_id: prueba_dormitorio_1293
+    device_code: 1293
+    controller_data: remote.rm4c_mini
+  - platform: smartir
+    name: Prueba dormitorio 1285
+    unique_id: prueba_dormitorio_1285
+    device_code: 1285
+    controller_data: remote.rm4c_mini
+
+shell_command:
+  fijar_codigo_aire: >-
+    sed -i -E '/unique_id: {{ aire }}_smartir/{n;s/device_code: [0-9]+/device_code: {{ codigo | int }}/}' /config/packages/clima.yaml
+
+script:
+  fijar_codigo_aire:
+    alias: Usar este código IR para el aire
+    icon: mdi:check-decagram
+    fields:
+      aire: {description: "aire_salon o aire_dormitorio"}
+      codigo: {description: "Código SmartIR"}
+    sequence:
+      - condition: template
+        value_template: "{{ aire in ['aire_salon','aire_dormitorio'] and codigo | int(0) > 1000 }}"
+      - action: shell_command.fijar_codigo_aire
+        data: {aire: "{{ aire }}", codigo: "{{ codigo }}"}
+      - action: persistent_notification.create
+        data:
+          title: Código IR actualizado
+          message: "{{ aire }} usa ahora el código {{ codigo }}. Reinicio Home Assistant para aplicarlo."
+      - action: homeassistant.restart
